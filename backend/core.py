@@ -1490,18 +1490,21 @@ def _buscar_protocolos(defectos_unicos: list) -> list:
     renombró DefectoCritico -> DefectoCritico7d (defecto con rechazo en 7 días); agregó
     Fuente ('piso.defectos' = catálogo de causas de piso, 'Puntos Críticos de Control').
     Ya cubre Fierro frío, No lleno, Inclusión y Porosidad; Depresión sigue sin protocolo.
+
+    2026-12-15: la columna Fuente desapareció otra vez (la tabla quedó con Periodo, Puesto,
+    Proceso, ElementoControl, DefectoCritico7d, NoParteCritica) y Partes empeorando daba 500.
+    SELECT * + row.get(): Fuente es opcional, así un cambio de columnas de CSC no tumba la Torre.
     """
     if not defectos_unicos:
         return []
     puente = run("""
-        SELECT Puesto, Proceso, ElementoControl, DefectoCritico7d AS DefectoCritico, NoParteCritica,
-               Fuente
+        SELECT *
         FROM gamamega_02_recomendacionescontrol
         WHERE Periodo = (SELECT MAX(Periodo) FROM gamamega_02_recomendacionescontrol)
     """, {})
     protocolos = []
     for row in puente:
-        crit_list = [d.strip() for d in (row["DefectoCritico"] or "").split(",")]
+        crit_list = [d.strip() for d in (row.get("DefectoCritico7d") or row.get("DefectoCritico") or "").split(",")]
         for defecto in defectos_unicos:
             if defecto in crit_list:
                 protocolos.append({
@@ -1510,7 +1513,7 @@ def _buscar_protocolos(defectos_unicos: list) -> list:
                     "proceso":           row["Proceso"],
                     "elemento_control":  row["ElementoControl"],
                     "no_parte_critica":  row["NoParteCritica"],
-                    "fuente":            row["Fuente"],
+                    "fuente":            row.get("Fuente"),
                 })
     return protocolos
 
