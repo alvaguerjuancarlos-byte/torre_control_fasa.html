@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar · Torre de Control FASA</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#F0F4F3;color:#111D17;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid #E2EAE6;border-radius:14px;width:100%;max-width:380px;overflow:hidden;
+  box-shadow:0 8px 30px rgba(15,61,43,.08)}
+.top{background:linear-gradient(135deg,#0F3D2B 0%,#1D6B4F 100%);color:#fff;padding:22px 26px;display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;background:rgba(255,255,255,.12);border-radius:9px;display:flex;align-items:center;justify-content:center}
+.t1{font-size:16px;font-weight:700}.t2{font-size:11.5px;color:rgba(255,255,255,.65);margin-top:2px}
+form{padding:24px 26px 26px}
+label{display:block;font-size:12px;font-weight:600;color:#6B7C74;margin:0 0 6px}
+input{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px solid #cfd9d4;border-radius:8px;margin-bottom:16px;outline:none}
+input:focus{border-color:#1D9E75;box-shadow:0 0 0 3px rgba(29,158,117,.15)}
+button{width:100%;font:inherit;font-size:14px;font-weight:600;color:#fff;background:#1D6B4F;border:0;border-radius:8px;padding:11px;cursor:pointer}
+button:hover{background:#0F3D2B}button:disabled{opacity:.6;cursor:default}
+.err{display:none;background:#FCEBEB;color:#A32D2D;font-size:12.5px;border-radius:8px;padding:9px 11px;margin-bottom:14px}
+.nota{font-size:11.5px;color:#9aab9f;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <div class="logo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2L16 6V12L9 16L2 12V6L9 2Z" stroke="white" stroke-width="1.5"/><path d="M9 2V16M2 6L16 12M16 6L2 12" stroke="white" stroke-width="1" stroke-opacity=".4"/></svg></div>
+    <div><div class="t1">Torre de Control · FASA</div><div class="t2">Acceso para gerencias y dirección</div></div>
+  </div>
+  <form id="f" autocomplete="on">
+    <div class="err" id="err"></div>
+    <label for="u">Usuario</label>
+    <input id="u" name="username" autocomplete="username" autofocus required>
+    <label for="c">Contraseña</label>
+    <input id="c" name="password" type="password" autocomplete="current-password" required>
+    <button id="b" type="submit">Entrar</button>
+    <div class="nota">¿No tienes acceso o olvidaste tu contraseña? Pídelo al administrador de la Torre.</div>
+  </form>
+</div>
+<script>
+const err = document.getElementById('err'), b = document.getElementById('b')
+function mostrar(m){ err.textContent = m; err.style.display = m ? 'block' : 'none' }
+fetch('/api/auth/estado').then(r => r.json()).then(d => {
+  if (!d.hay_admin) mostrar('La Torre aún no tiene administrador. Créalo en la terminal de esta máquina: python -m backend.accesos crear-admin <usuario>')
+}).catch(() => {})
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault(); mostrar(''); b.disabled = true; b.textContent = 'Entrando…'
+  try {
+    const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: document.getElementById('u').value, clave: document.getElementById('c').value }) })
+    if (r.ok) { location.href = '/v4'; return }
+    const d = await r.json().catch(() => ({}))
+    mostrar(d.detail || 'No se pudo entrar.')
+  } catch (_) { mostrar('No hay conexión con la Torre.') }
+  b.disabled = false; b.textContent = 'Entrar'
+})
+</script>
+</body>
+</html>

@@ -63,6 +63,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Accesos (2026-12-15): todo pide sesión salvo /login, su API y /health (ver backend/accesos.py)
+from backend.routers import accesos as _accesos_router_module
+app.middleware("http")(_accesos_router_module.proteger)
+app.include_router(_accesos_router_module.router)
+
 from backend.routers import beta as _beta_router_module
 from backend.routers import alfa as _alfa_router_module
 from backend.routers import chat as _chat_router_module

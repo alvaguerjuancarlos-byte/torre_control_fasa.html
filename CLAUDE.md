@@ -44,12 +44,20 @@ ANTHROPIC_API_KEY=      # requerido por backend/routers/chat.py (Agentes Alfa/Be
 
 **Dependencias:** `pip install -r backend/requirements.txt` (FastAPI, uvicorn, pymysql, SQLAlchemy, pandas, openpyxl, anthropic).
 
+### Accesos (2026-12-15)
+La Torre pide usuario y contraseña (`backend/accesos.py` + `backend/routers/accesos.py`, páginas `frontend/login.html` y `frontend/usuarios.html`). Dos perfiles: `admin` (JC; ve todo y administra usuarios en `/usuarios`) y `direccion` (gerencias y dirección; ve todas las pestañas y los agentes). Piso todavía no. Un middleware protege todo salvo `/login`, `/api/auth/login`, `/api/auth/estado` y `/health`: páginas sin sesión → `/login`, API → 401 (el `fetch` de `torre_v4.html` regresa a `/login` al ver 401). Usuarios y llave de sesiones en `backend/data/accesos/` (fuera de git; NO es la BD de FASA, que sigue de solo lectura); contraseñas con scrypt; sesión = cookie HttpOnly firmada de 12 h; desactivar, cambiar contraseña o perfil corta las sesiones abiertas; 5 intentos fallidos bloquean 10 min. **El primer administrador se crea en la terminal de la máquina**, nunca por la web:
+```
+python -m backend.accesos crear-admin <usuario>
+python -m backend.accesos cambiar-clave <usuario>   # si se olvida la contraseña
+```
+`TORRE_ACCESOS_DIR` cambia la carpeta de usuarios (solo para pruebas con usuarios desechables).
+
 ### Smoke tests (Playwright, en `tests/`, independiente del backend Python)
 ```
 cd tests
 npm install
 npx playwright install chromium   # solo la primera vez
-node smoke_v4.js
+TORRE_USUARIO=<usuario> TORRE_CLAVE=<clave> node smoke_v4.js   # entra con un usuario de la Torre; TORRE_BASE cambia el servidor
 ```
 Requiere el backend ya corriendo en `127.0.0.1:8000`. Verifica que los endpoints más usados respondan 200 y que las 7 pestañas de `/v4` carguen contenido real sin errores de consola. **No es cobertura exhaustiva** — es una red de seguridad barata antes de tocar `backend/main.py` (según `tests/README.md`). Correrlo siempre antes/después de un refactor de `main.py`.
 

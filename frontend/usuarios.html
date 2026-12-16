@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usuarios · Torre de Control FASA</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#F0F4F3;color:#111D17;font-size:13.5px}
+header{background:linear-gradient(135deg,#0F3D2B 0%,#1D6B4F 100%);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+header .t1{font-size:15px;font-weight:700}header .t2{font-size:11px;color:rgba(255,255,255,.6)}
+header a{color:#fff;font-size:12px;text-decoration:none;background:rgba(255,255,255,.12);padding:5px 11px;border-radius:7px}
+main{max-width:980px;margin:24px auto;padding:0 20px}
+.card{background:#fff;border:1px solid #E2EAE6;border-radius:12px;padding:18px 20px;margin-bottom:18px}
+h2{font-size:14px;margin-bottom:12px}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.campo{display:flex;flex-direction:column;gap:4px}
+.campo label{font-size:11px;font-weight:600;color:#6B7C74}
+input,select{font:inherit;padding:8px 10px;border:1px solid #cfd9d4;border-radius:7px;min-width:150px}
+button{font:inherit;font-weight:600;border:0;border-radius:7px;padding:8px 14px;cursor:pointer;background:#1D6B4F;color:#fff}
+button.sec{background:#F3F4F6;color:#111D17;font-weight:500;padding:5px 10px;font-size:12px}
+button.peligro{background:#FCEBEB;color:#A32D2D}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:#6B7C74;font-weight:600;padding:8px 8px;border-bottom:1px solid #E2EAE6}
+td{padding:9px 8px;border-bottom:1px solid #f0f3f1;vertical-align:middle}
+.chip{font-size:11px;padding:2px 8px;border-radius:20px;background:#E1F5EE;color:#0F6E56}
+.chip.off{background:#F3F4F6;color:#9CA3AF}.chip.adm{background:#E6F1FB;color:#185FA5}
+.acc{display:flex;gap:6px;justify-content:flex-end}
+.msg{display:none;border-radius:8px;padding:9px 12px;margin-bottom:14px;font-size:12.5px}
+.msg.ok{background:#E1F5EE;color:#0F6E56}.msg.mal{background:#FCEBEB;color:#A32D2D}
+.nota{font-size:12px;color:#6B7C74;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="t1">Usuarios de la Torre</div><div class="t2">Solo el administrador ve esta página</div></div>
+  <a href="/v4">← Volver a la Torre</a>
+</header>
+<main>
+  <div class="msg" id="msg"></div>
+  <div class="card">
+    <h2>Dar de alta</h2>
+    <form id="alta" class="fila">
+      <div class="campo"><label>Usuario</label><input id="n-usuario" placeholder="p. ej. jperez" required></div>
+      <div class="campo"><label>Nombre</label><input id="n-nombre" placeholder="Juan Pérez"></div>
+      <div class="campo"><label>Perfil</label><select id="n-perfil"></select></div>
+      <div class="campo"><label>Contraseña inicial</label><input id="n-clave" type="text" required></div>
+      <button type="submit">Crear</button>
+    </form>
+    <div class="nota">Entrega la contraseña en persona o por un medio privado. La sesión dura 12 horas.
+      Cambiar la contraseña, el perfil o desactivar a alguien cierra sus sesiones abiertas al instante.</div>
+  </div>
+  <div class="card">
+    <h2>Usuarios</h2>
+    <table><thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead>
+    <tbody id="lista"><tr><td colspan="6">Cargando…</td></tr></tbody></table>
+  </div>
+</main>
+<script>
+let PERFILES = {}, MIN = 8
+const $ = id => document.getElementById(id)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+function aviso(t, ok){ const m = $('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'mal'); m.style.display = t ? 'block' : 'none' }
+async function api(url, body){
+  const r = await fetch(url, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) } : {})
+  if (r.status === 401) { location.href = '/login'; throw new Error('sesión') }
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(d.detail || 'Error')
+  return d
+}
+async function cargar(){
+  const d = await api('/api/admin/usuarios'); PERFILES = d.perfiles; MIN = d.min_clave
+  $('n-perfil').innerHTML = Object.entries(PERFILES).map(([k,v]) => `<option value="${k}" ${k==='direccion'?'selected':''}>${esc(v)}</option>`).join('')
+  $('lista').innerHTML = d.usuarios.map(u => `<tr>
+    <td><b>${esc(u.usuario)}</b></td><td>${esc(u.nombre)}</td>
+    <td><span class="chip ${u.perfil==='admin'?'adm':''}">${esc(u.perfil_nombre)}</span></td>
+    <td><span class="chip ${u.activo?'':'off'}">${u.activo?'Activo':'Desactivado'}</span></td>
+    <td>${esc(u.ultimo_acceso || '—')}</td>
+    <td><div class="acc">
+      <button class="sec" onclick="clave('${esc(u.usuario)}')">Contraseña</button>
+      <button class="sec" onclick="perfil('${esc(u.usuario)}','${u.perfil}')">Perfil</button>
+      <button class="sec ${u.activo?'peligro':''}" onclick="activo('${esc(u.usuario)}',${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>
+    </div></td></tr>`).join('') || '<tr><td colspan="6">Sin usuarios</td></tr>'
+}
+async function cambio(u, body, txt){ try { await api('/api/admin/usuarios/' + encodeURIComponent(u), body); aviso(txt, true); cargar() } catch(e){ aviso(e.message) } }
+function clave(u){ const c = prompt(`Nueva contraseña para ${u} (mínimo ${MIN} caracteres):`); if (c) cambio(u, {clave:c}, `Contraseña de ${u} cambiada.`) }
+function perfil(u, actual){ const otro = actual === 'admin' ? 'direccion' : 'admin'
+  if (confirm(`¿Cambiar a ${u} al perfil «${PERFILES[otro]}»?`)) cambio(u, {perfil: otro}, `${u} ahora es ${PERFILES[otro]}.`) }
+function activo(u, v){ if (v || confirm(`¿Desactivar a ${u}? Ya no podrá entrar.`)) cambio(u, {activo: v}, `${u} ${v?'activado':'desactivado'}.`) }
+$('alta').addEventListener('submit', async e => {
+  e.preventDefault()
+  try { await api('/api/admin/usuarios', { usuario:$('n-usuario').value, nombre:$('n-nombre').value, perfil:$('n-perfil').value, clave:$('n-clave').value })
+    aviso(`Usuario ${$('n-usuario').value} creado.`, true); e.target.reset(); cargar() } catch(err){ aviso(err.message) }
+})
+cargar().catch(e => aviso(e.message))
+</script>
+</body>
+</html>

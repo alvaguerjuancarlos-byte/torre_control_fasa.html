@@ -17,3 +17,6 @@ backend/data/*.tmp
 
 # respaldos locales del .env (traen claves)
 .env.bak*
+
+# usuarios y llave de sesiones de la Torre (accesos, 2026-12-15)
+backend/data/accesos/
