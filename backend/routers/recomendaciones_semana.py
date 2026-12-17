@@ -21,6 +21,15 @@ Decisiones:
   - "Nueva" = el mismo elemento no estaba ligado a ese defecto en la semana anterior publicada.
   - Proceso: solo se unifica la escritura (CORAZON/CORAZÓN, punto final, espacios); los nombres son
     de CSC y no se corrigen.
+  - Indicadores de la semana (2026-12-17, pedido de JC; antes salían de la sábana 2023-2025):
+    % de rechazo, % del rechazo reciente que cubren los defectos con recomendación, recomendaciones
+    (plan de control / manual / nuevas) y partes críticas con su rechazo.
+    El % de rechazo NO usa las 4 semanas inmediatas: el rechazo llega ~11 días después del vaciado y
+    desde CORTE_B01 solo es interno de piso, así que las 2 últimas semanas salen muy bajas (al 17-dic:
+    S49 7.2 %, S50 5.3 % contra 12-15 % de las semanas ya capturadas). Usa las 4 semanas que terminan
+    2 semanas antes del lunes (_SEMANAS_CAPTURA) y las compara con 2026 hasta antes de esa ventana.
+    Las PARTICIPACIONES (qué parte del rechazo reciente cubren defectos y partes) sí usan la ventana
+    reciente: el retraso afecta a todos por igual.
   - Solo lectura; la tabla es chica (~400 filas por semana) y se trae completa. Caché 10 min.
 """
 import re
@@ -38,6 +47,7 @@ router = APIRouter()
 _CACHE: dict = {}
 _TTL = 600
 _SEMANAS_RECHAZO = 4
+_SEMANAS_CAPTURA = 2
 _CODIGO = re.compile(r"^([A-Z0-9]{2,4}-[A-Z0-9]{2,4}-\d{2,3})\s+(.*)$")
 
 
@@ -77,6 +87,21 @@ def _rechazos(desde: date, hasta: date) -> dict:
         if r["p"]:
             out[d]["partes"][r["p"]] += n
     return out
+
+
+def _piezas_por_parte(desde: date, hasta: date) -> dict:
+    """{no_parte: (piezas, rechazos)} en [desde, hasta) por fecha de vaciado (SUM(pz), nunca COUNT)."""
+    rows = run(f"""
+        SELECT TRIM(No_Parte) AS p, SUM(pz) AS n, SUM(bRechazo) AS r
+        FROM {RECHAZO_PZAS_SQL} rp
+        WHERE FHrVaciado >= :d AND FHrVaciado < :h
+        GROUP BY TRIM(No_Parte)
+    """, {"d": desde.isoformat(), "h": hasta.isoformat()})
+    return {(x["p"] or ""): (int(x["n"] or 0), int(x["r"] or 0)) for x in rows}
+
+
+def _pct(a: int, b: int) -> Optional[float]:
+    return round(a / b * 100, 1) if b else None
 
 
 def recomendaciones_semana(periodo: Optional[int] = None) -> dict:
@@ -145,6 +170,39 @@ def recomendaciones_semana(periodo: Optional[int] = None) -> dict:
     defectos.sort(key=lambda x: (-x["rechazos"], -len(x["partes"]), x["defecto"]))
 
     n_control = sum(1 for r in filas if (r.get("Fuente") or "").strip().lower().startswith("control"))
+
+    # Indicadores de la semana
+    ventana = _piezas_por_parte(v_desde, lunes)
+    pz = sum(n for n, _ in ventana.values())
+    rz = sum(x for _, x in ventana.values())
+    c_hasta = lunes - timedelta(weeks=_SEMANAS_CAPTURA)
+    c_desde = c_hasta - timedelta(weeks=_SEMANAS_RECHAZO)
+    cerrada = _piezas_por_parte(c_desde, c_hasta)
+    pz_c = sum(n for n, _ in cerrada.values())
+    rz_c = sum(x for _, x in cerrada.values())
+    anio_desde = date(c_desde.year, 1, 1)
+    previo_anio = _piezas_por_parte(anio_desde, c_desde) if c_desde > anio_desde else {}
+    pz_a = sum(n for n, _ in previo_anio.values())
+    rz_a = sum(x for _, x in previo_anio.values())
+    rz_def = sum(rech[g["defecto"]]["total"] for g in defectos if g["defecto"] in rech)
+    criticas = set().union(*(set(p["no_parte"] for p in g["partes"]) for g in defectos)) if defectos else set()
+    rz_crit = sum(ventana.get(p, (0, 0))[1] for p in criticas)
+    pz_crit = sum(ventana.get(p, (0, 0))[0] for p in criticas)
+    top = max(criticas, key=lambda p: ventana.get(p, (0, 0))[1], default=None)
+    nuevas_filas = sum(1 for r in filas if previo is not None and
+                       any(clave(r, d) not in antes for d in _defectos(r.get("DefectoCritico7d"))))
+    indicadores = {
+        "rechazo": {"piezas": pz_c, "rechazos": rz_c, "pct": _pct(rz_c, pz_c),
+                    "desde": c_desde.isoformat(), "hasta": (c_hasta - timedelta(days=1)).isoformat(),
+                    "anio_pct": _pct(rz_a, pz_a), "anio_desde": anio_desde.isoformat(),
+                    "reciente": {"piezas": pz, "rechazos": rz}},
+        "defectos": {"n": len(defectos), "rechazos": rz_def, "pct_del_rechazo": _pct(rz_def, rz)},
+        "recomendaciones": {"n": len(filas), "control": n_control, "manual": len(filas) - n_control,
+                            "nuevas": nuevas_filas},
+        "partes": {"n": len(criticas), "piezas": pz_crit, "rechazos": rz_crit,
+                   "pct_del_rechazo": _pct(rz_crit, rz), "pct_rechazo": _pct(rz_crit, pz_crit),
+                   "top": {"no_parte": top, "rechazos": ventana.get(top, (0, 0))[1]} if top else None},
+    }
     return {
         "disponible": True,
         "periodo": periodo,
@@ -155,6 +213,7 @@ def recomendaciones_semana(periodo: Optional[int] = None) -> dict:
                             "semanas": _SEMANAS_RECHAZO},
         "totales": {"recomendaciones": len(filas), "control": n_control, "manual": len(filas) - n_control,
                     "defectos": len(defectos)},
+        "indicadores": indicadores,
         "defectos": defectos,
     }
 

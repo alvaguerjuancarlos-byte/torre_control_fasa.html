@@ -608,7 +608,8 @@ main{padding:16px 20px;max-width:1100px;margin:0 auto}
 
   <div class="cr-foot">
     <b>Qué atender esta semana:</b> recomendaciones semanales de Calidad CSC (gamamega_02_recomendacionescontrol). <b>Plan de control</b> = elemento del Plan de Control 2026 con código y rango (medible); <b>Manual</b> = causa de piso descrita por proceso y puesto. Una recomendación con varios defectos aparece en cada uno. Defectos ordenados por piezas rechazadas en las 4 semanas previas a la semana (por fecha de vaciado). <b>Nueva</b> = no estaba ligada a ese defecto la semana anterior.<br>
-    <b>Situación de calidad y vista anterior:</b> TabulacionDeCriticidad · 1,381 combinaciones Defecto×Parte (sábana 2023+2025).
+    <b>Situación de calidad:</b> de la semana elegida. El % de rechazo usa las 4 semanas que terminan 2 semanas antes (el rechazo llega ~11 días después del vaciado; las 2 últimas semanas todavía salen bajas) y se compara con 2026 hasta antes de esa ventana. Defectos y partes críticas: qué parte del rechazo de las 4 semanas previas cubren.<br>
+    <b>Vista anterior:</b> TabulacionDeCriticidad · 1,381 combinaciones Defecto×Parte (sábana 2023+2025).
     <b>Lógica:</b> Riesgo = z del rechazo del combo vs. su familia de defecto (±1.645); Tendencia = z del cambio 2023→2025.
     <b>Cadencia:</b> recálculo por período cerrado — vista diagnóstica, no señal de piso en vivo.
   </div>
@@ -4667,7 +4668,7 @@ window.CRIT_DATA = {"summary": {"asof": "Comparativo 2023 vs 2025 · corte 28-ju
     if(inited) return;
     DATA=window.CRIT_DATA; if(!DATA||!$('p-crit')) return;
     TOT=DATA.summary.tot_rchz; rows=DATA.actionable.slice();
-    kpis(); heat(); render();
+    heat(); render(); // indicadores: ahora los pinta «Qué atender esta semana» (recomendaciones-semana)
     $('crit-chips').querySelectorAll('.cr-chip').forEach(function(ch){
       ch.addEventListener('click',function(){
         $('crit-chips').querySelectorAll('.cr-chip').forEach(function(c){c.classList.remove('on');});
@@ -4736,7 +4737,24 @@ window.CRIT_DATA = {"summary": {"asof": "Comparativo 2023 vs 2025 · corte 28-ju
       });
     });
   }
+  function nf(n){return (n||0).toLocaleString();}
+  function indicadores(){
+    var I=D.indicadores; if(!I||!$('crit-kpis')) return;
+    var R=I.rechazo, P=I.partes, F=I.defectos, C=I.recomendaciones;
+    var dif=(R.pct!=null&&R.anio_pct!=null)?Math.round((R.pct-R.anio_pct)*10)/10:null;
+    $('crit-asof').textContent='Semana '+String(D.periodo).slice(4)+' · rechazo del '+f(R.desde)+' al '+f(R.hasta)+' (ya capturado)';
+    $('crit-kpis').innerHTML=
+      '<div class="cr-kpi'+(dif!=null&&dif>0?' warn':'')+'"><div class="kl">Rechazo · 4 semanas capturadas</div><div class="kv">'+(R.pct==null?'—':R.pct.toFixed(1)+'<small>%</small>')+'</div>'+
+        '<div class="ks">'+nf(R.rechazos)+' de '+nf(R.piezas)+' piezas · '+f(R.desde)+' a '+f(R.hasta)+(R.anio_pct!=null?' · en 2026: '+R.anio_pct.toFixed(1)+'%':'')+'</div></div>'+
+      '<div class="cr-kpi warn"><div class="kl">Defectos a atender</div><div class="kv">'+F.n+'</div>'+
+        '<div class="ks">'+(F.pct_del_rechazo==null?'':F.pct_del_rechazo+'% del rechazo reciente ('+f(D.ventana_rechazo.desde)+' a '+f(D.ventana_rechazo.hasta)+')')+'</div></div>'+
+      '<div class="cr-kpi"><div class="kl">Recomendaciones de Calidad</div><div class="kv">'+C.n+'</div>'+
+        '<div class="ks">'+C.control+' de plan de control · '+C.manual+' manuales'+(D.previo?' · '+C.nuevas+' nuevas vs S'+String(D.previo).slice(4):'')+'</div></div>'+
+      '<div class="cr-kpi"><div class="kl">Partes críticas</div><div class="kv">'+P.n+'</div>'+
+        '<div class="ks">'+(P.pct_del_rechazo==null?'':P.pct_del_rechazo+'% del rechazo reciente')+(P.top?' · '+esc(P.top.no_parte)+': '+P.top.rechazos+' rechazos':'')+'</div></div>';
+  }
   function encabezado(){
+    indicadores();
     var t=D.totales, s=D.semana, v=D.ventana_rechazo;
     $('rs-lbl').textContent='Semana '+String(D.periodo).slice(4)+' ('+f(s.desde)+' a '+f(s.hasta)+') · '+
       t.recomendaciones+' recomendaciones de Calidad CSC en '+t.defectos+' defectos';
