@@ -73,7 +73,8 @@ async function checkTabs() {
   console.log('\n== Pestañas de /v4 ==')
   const browser = await chromium.launch()
   const ctx = await browser.newContext()
-  const [nombre, valor] = COOKIE.split('=')
+  // el valor de la cookie firmada puede traer '=' (base64): cortar solo en el primero
+  const nombre = COOKIE.slice(0, COOKIE.indexOf('=')), valor = COOKIE.slice(COOKIE.indexOf('=') + 1)
   await ctx.addCookies([{ name: nombre, value: valor, url: BASE }])
   const page = await ctx.newPage()
   const consoleErrors = []

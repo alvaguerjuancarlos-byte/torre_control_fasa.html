@@ -561,8 +561,24 @@ main{padding:16px 20px;max-width:1100px;margin:0 auto}
   <div class="cr-eyebrow">Situación de calidad · <span id="crit-asof"></span></div>
   <div class="cr-kpis" id="crit-kpis"></div>
 
-  <div class="cr-eyebrow">Qué atender esta semana · <span id="crit-actlbl"></span></div>
+  <!-- Qué atender esta semana (2026-12-17): recomendaciones semanales de CSC
+       (gamamega_02_recomendacionescontrol) agrupadas por defecto, Plan de control vs Manual.
+       Las tarjetas de la sábana 2023-2025 quedan plegadas abajo. -->
+  <div class="cr-eyebrow">Qué atender esta semana · <span id="rs-lbl">cargando…</span></div>
   <div class="cr-ctrlbar">
+    <div class="cr-chips" id="rs-semanas"></div>
+    <div class="cr-chips" id="rs-fuentes">
+      <span class="cr-chip on" data-f="todas">Todas</span>
+      <span class="cr-chip" data-f="control"><span class="cr-dotc" style="background:var(--cr-proceso)"></span>Plan de control</span>
+      <span class="cr-chip" data-f="manual"><span class="cr-dotc" style="background:var(--cr-prom)"></span>Manual</span>
+    </div>
+    <span class="cr-note" id="rs-nota"></span>
+  </div>
+  <div id="rs-lista" class="rs-lista"><div class="rs-vacio">Cargando recomendaciones…</div></div>
+
+  <details class="rs-anterior">
+    <summary>Ver la vista anterior (combinaciones defecto × parte de la sábana 2023-2025) · <span id="crit-actlbl"></span></summary>
+    <div class="cr-ctrlbar">
     <div class="cr-chips" id="crit-chips">
       <span class="cr-chip on" data-cola="all">Todos</span>
       <span class="cr-chip" data-cola="proceso"><span class="cr-dotc" style="background:var(--cr-proceso)"></span>Ajuste de proceso</span>
@@ -588,8 +604,11 @@ main{padding:16px 20px;max-width:1100px;margin:0 auto}
     </div>
   </div>
 
+  </details>
+
   <div class="cr-foot">
-    <b>Fuente:</b> TabulacionDeCriticidad · 1,381 combinaciones Defecto×Parte (sábana 2023+2025).
+    <b>Qué atender esta semana:</b> recomendaciones semanales de Calidad CSC (gamamega_02_recomendacionescontrol). <b>Plan de control</b> = elemento del Plan de Control 2026 con código y rango (medible); <b>Manual</b> = causa de piso descrita por proceso y puesto. Una recomendación con varios defectos aparece en cada uno. Defectos ordenados por piezas rechazadas en las 4 semanas previas a la semana (por fecha de vaciado). <b>Nueva</b> = no estaba ligada a ese defecto la semana anterior.<br>
+    <b>Situación de calidad y vista anterior:</b> TabulacionDeCriticidad · 1,381 combinaciones Defecto×Parte (sábana 2023+2025).
     <b>Lógica:</b> Riesgo = z del rechazo del combo vs. su familia de defecto (±1.645); Tendencia = z del cambio 2023→2025.
     <b>Cadencia:</b> recálculo por período cerrado — vista diagnóstica, no señal de piso en vivo.
   </div>
@@ -4507,10 +4526,44 @@ async function initRiesgo() {
 #p-crit .cr-card-sub{font-size:11px;color:var(--cr-txt3);margin:4px 0 12px}
 #p-crit .cr-card-bottom{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 #p-crit .cr-card-stat{font-size:10px;color:var(--cr-txt3);font-family:var(--cr-mono);margin-top:4px;width:100%}
+/* Qué atender esta semana: recomendaciones de CSC por defecto (2026-12-17) */
+#p-crit .rs-lista{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+#p-crit .rs-vacio{padding:28px;text-align:center;color:var(--cr-txt3);font-size:12px}
+#p-crit .rs-def{background:var(--cr-panel);border:1px solid var(--cr-border);border-radius:10px;overflow:hidden}
+#p-crit .rs-head{display:grid;grid-template-columns:210px 110px 1fr 270px;gap:14px;align-items:center;padding:13px 16px;cursor:pointer}
+#p-crit .rs-head:hover{background:var(--cr-panel2)}
+#p-crit .rs-nom{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--cr-txt)}
+#p-crit .rs-nom i{font-style:normal;color:var(--cr-txt3);margin-right:6px;display:inline-block;width:10px}
+#p-crit .rs-rech{font-family:var(--cr-mono);font-size:20px;font-weight:700;color:var(--cr-alto);line-height:1}
+#p-crit .rs-rech small{display:block;font-family:inherit;font-size:9px;font-weight:400;color:var(--cr-txt3);margin-top:3px;letter-spacing:0}
+#p-crit .rs-partes{display:flex;flex-wrap:wrap;gap:4px}
+#p-crit .rs-pt{font-family:var(--cr-mono);font-size:10px;color:var(--cr-txt2);background:var(--cr-raise);border:1px solid var(--cr-border);border-radius:4px;padding:2px 6px}
+#p-crit .rs-pt b{color:var(--cr-alto);font-weight:600;margin-left:4px}
+#p-crit .rs-cnt{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+#p-crit .rs-tag{font-size:10px;border-radius:10px;padding:2px 8px;white-space:nowrap;border:1px solid}
+#p-crit .rs-tag.c{color:var(--cr-proceso);border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.08)}
+#p-crit .rs-tag.m{color:var(--cr-prom);border-color:rgba(201,162,39,.35);background:rgba(201,162,39,.08)}
+#p-crit .rs-tag.n{color:var(--cr-bajo);border-color:rgba(63,178,127,.35);background:rgba(63,178,127,.08)}
+#p-crit .rs-body{display:none;border-top:1px solid var(--cr-border);padding:12px 16px 16px;grid-template-columns:1fr 1fr;gap:18px}
+#p-crit .rs-def.open .rs-body{display:grid}
+#p-crit .rs-body.uno{grid-template-columns:1fr}
+#p-crit .rs-col-h{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+#p-crit .rs-col-h span{font-weight:400;letter-spacing:0;text-transform:none;color:var(--cr-txt3);margin-left:6px}
+#p-crit .rs-proc{font-size:10px;color:var(--cr-txt3);text-transform:uppercase;letter-spacing:1px;margin:10px 0 2px;font-weight:600}
+#p-crit .rs-it{padding:6px 0;border-bottom:1px solid var(--cr-border-soft);font-size:12px;color:var(--cr-txt);line-height:1.4}
+#p-crit .rs-it:last-child{border-bottom:0}
+#p-crit .rs-cod{font-family:var(--cr-mono);font-size:11px;color:var(--cr-proceso);margin-right:6px}
+#p-crit .rs-sub{font-size:10.5px;color:var(--cr-txt3);margin-top:2px}
+#p-crit .rs-nueva{font-size:9px;font-weight:700;color:var(--cr-bajo);border:1px solid rgba(63,178,127,.4);border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
+#p-crit .rs-anterior{margin-top:18px}
+#p-crit .rs-anterior>summary{cursor:pointer;font-size:12px;color:var(--cr-txt2);padding:6px 0}
 @media(max-width:880px){
   #p-crit .cr-kpis{grid-template-columns:repeat(2,1fr)}
   #p-crit .cr-cards{grid-template-columns:repeat(2,1fr)}
   #p-crit .cr-drow{grid-template-columns:1.4fr 54px 54px 70px;gap:6px}
+  #p-crit .rs-head{grid-template-columns:1fr auto}
+  #p-crit .rs-partes,#p-crit .rs-cnt{grid-column:1/-1;justify-content:flex-start}
+  #p-crit .rs-body{grid-template-columns:1fr}
 }
 </style>
 <script>
@@ -4625,6 +4678,100 @@ window.CRIT_DATA = {"summary": {"asof": "Comparativo 2023 vs 2025 · corte 28-ju
   };
   if(document.readyState!=='loading') window.initCritPanel();
   else document.addEventListener('DOMContentLoaded',window.initCritPanel);
+})();
+</script>
+
+<script>
+// Qué atender esta semana (2026-12-17): /v3/calidad/recomendaciones-semana, por defecto,
+// Plan de control (Control2026) vs Manual. Ver backend/routers/recomendaciones_semana.py.
+(function(){
+  var D=null, fuente='todas', abiertos={}, cargando=false;
+  var MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  function $(id){return document.getElementById(id);}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function f(iso){var p=iso.split('-');return (+p[2])+'-'+MES[+p[1]-1];}
+  function sem(p){return 'S'+String(p).slice(4);}
+  function item(x,conProceso){
+    var partes=x.partes&&x.partes.length?' title="Partes críticas: '+esc(x.partes.join(', '))+'"':'';
+    return '<div class="rs-it"'+partes+'>'+(x.codigo?'<span class="rs-cod">'+esc(x.codigo)+'</span>':'')+esc(x.elemento)+
+      (x.nueva?'<span class="rs-nueva">NUEVA</span>':'')+
+      '<div class="rs-sub">'+(conProceso?esc(x.proceso)+' · ':'')+esc(x.puesto)+'</div></div>';
+  }
+  function colControl(l){
+    return '<div><div class="rs-col-h" style="color:var(--cr-proceso)">Plan de control<span>'+l.length+' · código y rango, se puede medir</span></div>'+
+      (l.length?l.map(function(x){return item(x,true);}).join(''):'<div class="rs-sub">Sin elementos del plan de control para este defecto.</div>')+'</div>';
+  }
+  function colManual(l){
+    var h='<div><div class="rs-col-h" style="color:var(--cr-prom)">Manual<span>'+l.length+' · causas de piso por proceso y puesto</span></div>';
+    if(!l.length) return h+'<div class="rs-sub">Sin causas manuales para este defecto.</div></div>';
+    var proc=null;
+    l.forEach(function(x){ if(x.proceso!==proc){proc=x.proceso;h+='<div class="rs-proc">'+esc(proc||'Sin proceso')+'</div>';} h+=item(x,false); });
+    return h+'</div>';
+  }
+  function render(){
+    var lista=D.defectos.filter(function(g){
+      return fuente==='todas'||(fuente==='control'?g.control.length:g.manual.length);
+    });
+    $('rs-lista').innerHTML=lista.length?lista.map(function(g){
+      var c=fuente!=='manual'?g.control:[], m=fuente!=='control'?g.manual:[];
+      var nuevas=c.concat(m).filter(function(x){return x.nueva;}).length;
+      var open=!!abiertos[g.defecto];
+      var partes=g.partes.slice(0,8).map(function(p){return '<span class="rs-pt">'+esc(p.no_parte)+(p.rechazos?'<b>'+p.rechazos+'</b>':'')+'</span>';}).join('')+
+        (g.partes.length>8?'<span class="rs-pt">+'+(g.partes.length-8)+'</span>':'');
+      var body=fuente==='todas'?colControl(c)+colManual(m):(fuente==='control'?colControl(c):colManual(m));
+      return '<div class="rs-def'+(open?' open':'')+'" data-d="'+esc(g.defecto)+'">'+
+        '<div class="rs-head">'+
+          '<div class="rs-nom"><i>'+(open?'▾':'▸')+'</i>'+esc(g.defecto)+'</div>'+
+          '<div class="rs-rech">'+g.rechazos.toLocaleString()+'<small>rechazos del defecto, 4 sem.</small></div>'+
+          '<div class="rs-partes">'+partes+'</div>'+
+          '<div class="rs-cnt">'+(fuente!=='manual'?'<span class="rs-tag c">Plan de control '+g.control.length+'</span>':'')+
+            (fuente!=='control'?'<span class="rs-tag m">Manual '+g.manual.length+'</span>':'')+
+            (nuevas?'<span class="rs-tag n">'+nuevas+' nuevas</span>':'')+'</div>'+
+        '</div>'+
+        '<div class="rs-body'+(fuente==='todas'?'':' uno')+'">'+body+'</div></div>';
+    }).join(''):'<div class="rs-vacio">Sin recomendaciones en este filtro.</div>';
+    $('rs-lista').querySelectorAll('.rs-def .rs-head').forEach(function(h){
+      h.addEventListener('click',function(){
+        var d=h.parentNode.dataset.d; abiertos[d]=!abiertos[d]; render();
+      });
+    });
+  }
+  function encabezado(){
+    var t=D.totales, s=D.semana, v=D.ventana_rechazo;
+    $('rs-lbl').textContent='Semana '+String(D.periodo).slice(4)+' ('+f(s.desde)+' a '+f(s.hasta)+') · '+
+      t.recomendaciones+' recomendaciones de Calidad CSC en '+t.defectos+' defectos';
+    $('rs-nota').innerHTML='Plan de control <b>'+t.control+'</b> · Manual <b>'+t.manual+'</b> · orden: rechazos del '+f(v.desde)+' al '+f(v.hasta);
+    $('rs-semanas').innerHTML=D.periodos.map(function(p){
+      return '<span class="cr-chip'+(p===D.periodo?' on':'')+'" data-p="'+p+'">'+sem(p)+'</span>';
+    }).join('');
+    $('rs-semanas').querySelectorAll('.cr-chip').forEach(function(ch){
+      ch.addEventListener('click',function(){ cargar(+ch.dataset.p); });
+    });
+  }
+  function cargar(periodo){
+    if(cargando||!$('rs-lista')) return; cargando=true;
+    fetch('/v3/calidad/recomendaciones-semana'+(periodo?'?periodo='+periodo:''))
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(d){
+        cargando=false;
+        if(!d.disponible){ $('rs-lbl').textContent='sin datos'; $('rs-lista').innerHTML='<div class="rs-vacio">'+esc(d.motivo||'Sin recomendaciones publicadas.')+'</div>'; return; }
+        var primera=!D; D=d;
+        if(primera&&d.defectos.length) abiertos[d.defectos[0].defecto]=true;
+        encabezado(); render();
+      })
+      .catch(function(e){ cargando=false; $('rs-lbl').textContent='error'; $('rs-lista').innerHTML='<div class="rs-vacio">No se pudieron cargar las recomendaciones ('+esc(e.message)+').</div>'; });
+  }
+  function init(){
+    if(!$('rs-lista')) return;
+    $('rs-fuentes').querySelectorAll('.cr-chip').forEach(function(ch){
+      ch.addEventListener('click',function(){
+        $('rs-fuentes').querySelectorAll('.cr-chip').forEach(function(c){c.classList.remove('on');});
+        ch.classList.add('on'); fuente=ch.dataset.f; if(D) render();
+      });
+    });
+    cargar();
+  }
+  if(document.readyState!=='loading') init(); else document.addEventListener('DOMContentLoaded',init);
 })();
 </script>
 
