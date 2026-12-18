@@ -8,6 +8,7 @@ nada, ni a la BD ni al archivo.
 Cuando IT/Jasso otorguen permiso de escritura, /api/programa puede empezar a
 preferir la BD (más rápido, histórico de revisiones) y usar esto como fallback.
 """
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -15,7 +16,8 @@ from typing import Optional
 
 import openpyxl
 
-PLAN_DIR = Path(r"C:\Users\Administrator\Documents\FASA\plan de produccion mensual")
+# carpeta configurable para correr en otro servidor (TORRE_PLAN_DIR); el default es la PC de JC
+PLAN_DIR = Path(os.environ.get("TORRE_PLAN_DIR", r"C:\Users\Administrator\Documents\FASA\plan de produccion mensual"))
 
 MESES = {
     "ENERO": 1, "FEBRERO": 2, "MARZO": 3, "ABRIL": 4, "MAYO": 5, "JUNIO": 6,

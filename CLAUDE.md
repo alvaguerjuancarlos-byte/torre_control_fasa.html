@@ -42,7 +42,9 @@ DB_SCHEMA=ia_fasa
 ANTHROPIC_API_KEY=      # requerido por backend/routers/chat.py (Agentes Alfa/Beta conversacionales)
 ```
 
-**Dependencias:** `pip install -r backend/requirements.txt` (FastAPI, uvicorn, pymysql, SQLAlchemy, pandas, openpyxl, anthropic).
+**Dependencias:** `pip install -r backend/requirements.txt` (FastAPI, uvicorn, pymysql, SQLAlchemy, pandas, openpyxl, anthropic, scikit-learn 1.9.0 + joblib para el modelo). Versiones exactas probadas en `backend/requirements-probado.txt`.
+
+**Otro servidor (2026-12-18):** `DESPLIEGUE.md` es la guía para instalarla fuera de la PC de JC (socio JC Cantú). Las carpetas de Excel salen de `TORRE_PLAN_DIR` (Plan de Producción, respaldo) y `TORRE_PLAN_CONTROL_DIR` (Plan de Control); sin variable usan las rutas de la PC de JC. `arrancar.sh` arranca en Linux detrás de un proxy HTTPS (`--proxy-headers`, así la cookie sale `secure`). El ZIP para enviar se arma con `git archive` y lleva solo `backend/`, `frontend/`, `scripts/causa_raiz/*.py`, `tests/` (sin node_modules) y la documentación: nunca `.env`, `backend/data/accesos/`, Excel ni resultados de auditorías.
 
 ### Accesos (2026-12-15)
 La Torre pide usuario y contraseña (`backend/accesos.py` + `backend/routers/accesos.py`, páginas `frontend/login.html` y `frontend/usuarios.html`). Dos perfiles: `admin` (JC; ve todo y administra usuarios en `/usuarios`) y `direccion` (gerencias y dirección; ve todas las pestañas y los agentes). Piso todavía no. Un middleware protege todo salvo `/login`, `/api/auth/login`, `/api/auth/estado` y `/health`: páginas sin sesión → `/login`, API → 401 (el `fetch` de `torre_v4.html` regresa a `/login` al ver 401). Usuarios y llave de sesiones en `backend/data/accesos/` (fuera de git; NO es la BD de FASA, que sigue de solo lectura); contraseñas con scrypt; sesión = cookie HttpOnly firmada de 12 h; desactivar, cambiar contraseña o perfil corta las sesiones abiertas; 5 intentos fallidos bloquean 10 min. **El primer administrador se crea en la terminal de la máquina**, nunca por la web:

@@ -14,15 +14,18 @@ no se parsea aquí). Si llega una actualización, basta con reemplazar los
 archivos en PLAN_CONTROL_DIR -- este lector siempre refleja lo que haya en
 disco en el momento de la consulta, no cachea entre requests.
 """
+import os
 import re
 from pathlib import Path
 from typing import Optional
 
 import openpyxl
 
-PLAN_CONTROL_DIR = Path(
-    r"C:\Users\Administrator\Documents\FASA\plan de control actualizado sep 2026 y minuta de torre de control"
-)
+# carpeta configurable para correr en otro servidor (TORRE_PLAN_CONTROL_DIR); el default es la PC de JC
+PLAN_CONTROL_DIR = Path(os.environ.get(
+    "TORRE_PLAN_CONTROL_DIR",
+    r"C:\Users\Administrator\Documents\FASA\plan de control actualizado sep 2026 y minuta de torre de control",
+))
 
 # "Var Proceso AF2.xlsx" -> "AF2" ; "Var Proceso SOLDADURA, EMPAQUE y PINTURA.xlsx" -> "SOLDADURA, EMPAQUE Y PINTURA"
 _PREFIJO = re.compile(r"^Var Proceso\s+(.+)\.xlsx$", re.I)
